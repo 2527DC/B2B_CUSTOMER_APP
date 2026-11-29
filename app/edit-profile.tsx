@@ -163,15 +163,70 @@ export default function EditProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Avatar Header */}
-          <View style={styles.avatarSection}>
-            <View style={styles.avatarCircle}>
-              <UserIcon size={46} color="#ffffff" strokeWidth={2} />
-            </View>
-            <Text style={styles.phoneLabel}>Registered Mobile Number</Text>
-            <View style={styles.phoneChip}>
-              <Phone size={14} color="#64748b" />
-              <Text style={styles.phoneText}>+91 {user?.phone || 'XXXXXXXXXX'}</Text>
+          {/* Shop Storefront Showcase Header */}
+          <View style={styles.shopHeaderCard}>
+            {shopImageUrl ? (
+              <View style={styles.shopBannerContainer}>
+                <Image
+                  source={{ uri: resolveMediaUrl(shopImageUrl) }}
+                  style={styles.shopBannerImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.shopBannerOverlay} />
+                <TouchableOpacity
+                  style={styles.changeBannerBtn}
+                  onPress={() => pickAndUpload('shop')}
+                  disabled={uploadingShopImg}
+                  activeOpacity={0.8}
+                >
+                  {uploadingShopImg ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <>
+                      <Camera size={14} color="#ffffff" />
+                      <Text style={styles.changeBannerBtnText}>Change Photo</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.emptyShopBanner}
+                onPress={() => pickAndUpload('shop')}
+                disabled={uploadingShopImg}
+                activeOpacity={0.8}
+              >
+                {uploadingShopImg ? (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                ) : (
+                  <>
+                    <View style={styles.uploadIconCircle}>
+                      <Camera size={22} color={Colors.primary} />
+                    </View>
+                    <Text style={styles.uploadBannerTitle}>Add Storefront Photo</Text>
+                    <Text style={styles.uploadBannerSubtitle}>
+                      Show your shop banner or entrance to build trust
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {/* Store & Phone Info Bar */}
+            <View style={styles.shopMetaRow}>
+              <View style={styles.shopMetaInfo}>
+                <Text style={styles.shopMetaName} numberOfLines={1}>
+                  {storeName || user?.store_name || name || 'Your Business'}
+                </Text>
+                <View style={styles.phoneChip}>
+                  <Phone size={13} color="#059669" />
+                  <Text style={styles.phoneText}>+91 {user?.phone || 'XXXXXXXXXX'}</Text>
+                </View>
+              </View>
+              <View style={styles.verifiedBadge}>
+                <CheckCircle2 size={13} color="#059669" />
+                <Text style={styles.verifiedBadgeText}>Verified Account</Text>
+              </View>
             </View>
           </View>
 
@@ -458,45 +513,139 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 100,
+    padding: 16,
+    paddingBottom: 110,
   },
-  avatarSection: {
+  /* ── Modern Storefront Header Card ── */
+  shopHeaderCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  shopBannerContainer: {
+    width: '100%',
+    height: 160,
+    position: 'relative',
+    backgroundColor: '#0f172a',
+  },
+  shopBannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  shopBannerOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0, 0, 0, 0.15)',
+  },
+  changeBannerBtn: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 16,
+    gap: 6,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
   },
-  avatarCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: Colors.primary,
+  changeBannerBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  emptyShopBanner: {
+    width: '100%',
+    height: 140,
+    backgroundColor: '#f1f5f9',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    borderStyle: 'dashed',
+    padding: 16,
   },
-  phoneLabel: {
+  uploadIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  uploadBannerTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  uploadBannerSubtitle: {
     fontSize: 12,
-    color: '#94a3b8',
-    marginTop: 12,
+    color: '#64748b',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  shopMetaRow: {
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  shopMetaInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  shopMetaName: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+    letterSpacing: -0.3,
+    marginBottom: 6,
   },
   phoneChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#e2e8f0',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginTop: 4,
+    gap: 5,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
   },
   phoneText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#065f46',
+  },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#f0fdf4',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+  },
+  verifiedBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#166534',
   },
   card: {
     backgroundColor: '#ffffff',
