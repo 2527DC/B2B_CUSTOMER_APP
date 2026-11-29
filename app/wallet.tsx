@@ -169,18 +169,22 @@ export default function WalletScreen() {
 
         {/* Transactions Section */}
         <View style={styles.transactionsHeader}>
-          <Text style={styles.sectionTitle}>Transaction History</Text>
+          <View style={styles.titleWithAccentRow}>
+            <View style={styles.titleAccentBar} />
+            <Text style={styles.sectionTitle}>Transaction History</Text>
+          </View>
           <View style={styles.filterRow}>
             {(['ALL', 'CREDIT', 'DEBIT'] as const).map((tab) => (
               <TouchableOpacity
                 key={tab}
                 style={[styles.filterChip, filter === tab && styles.filterChipActive]}
                 onPress={() => setFilter(tab)}
+                activeOpacity={0.75}
               >
                 <Text
                   style={[styles.filterChipText, filter === tab && styles.filterChipTextActive]}
                 >
-                  {tab === 'ALL' ? 'All' : tab === 'CREDIT' ? 'Credits (+)' : 'Debits (-)'}
+                  {tab === 'ALL' ? 'All' : tab === 'CREDIT' ? 'Credits' : 'Debits'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -250,10 +254,13 @@ export default function WalletScreen() {
                         isCredit ? styles.txAmountCredit : styles.txAmountDebit,
                       ]}
                     >
-                      {isCredit ? '+' : '-'}₹{Number(tx.amount).toFixed(2)}
+                      ₹{Math.abs(Number(tx.amount)).toLocaleString('en-IN', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
                     </Text>
                     <Text style={styles.txBalanceAfter}>
-                      Bal: ₹{Number(tx.balance_after).toFixed(2)}
+                      Bal: ₹{Number(tx.balance_after).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Text>
                   </View>
                 </View>
@@ -301,14 +308,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   heroCard: {
-    backgroundColor: '#0f172a', // Dark premium slate card
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 5,
+    backgroundColor: '#1E3A2F', // Deep forest green brand card
+    borderRadius: 22,
+    padding: 22,
+    shadowColor: '#1E3A2F',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    elevation: 6,
+    borderWidth: 1,
+    borderColor: '#2D5545',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -317,68 +326,85 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroWalletIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primary,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   secureBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(52, 211, 153, 0.15)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(74, 222, 128, 0.15)',
+    paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(74, 222, 128, 0.3)',
   },
   secureBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#34d399',
+    color: '#4ade80',
   },
   heroLabel: {
-    fontSize: 13,
-    color: '#94a3b8',
-    fontWeight: '600',
+    fontSize: 12.5,
+    color: '#A3B899',
+    fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   heroAmount: {
-    fontSize: 34,
+    fontSize: 36,
     fontWeight: '800',
     color: '#ffffff',
     marginTop: 4,
     marginBottom: 16,
+    letterSpacing: -0.5,
   },
   heroFooter: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: 'rgba(255, 255, 255, 0.12)',
     paddingTop: 12,
   },
   heroFooterText: {
     fontSize: 12,
-    color: '#94a3b8',
-    lineHeight: 16,
+    color: '#D1E0D7',
+    lineHeight: 17,
   },
   transactionsHeader: {
     gap: 12,
     marginTop: 8,
   },
+  titleWithAccentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  titleAccentBar: {
+    width: 3.5,
+    height: 18,
+    borderRadius: 2,
+    backgroundColor: Colors.primary,
+  },
   sectionTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#0f172a',
+    letterSpacing: -0.3,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#e2e8f0',
@@ -388,7 +414,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   filterChipText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
     color: '#64748b',
   },
