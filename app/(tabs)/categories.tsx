@@ -390,7 +390,10 @@ export default function CategoriesScreen() {
               {/* Active Parent Header Strip */}
               <View style={styles.parentBannerRow}>
                 <View style={styles.parentBannerLeft}>
-                  <Text style={styles.parentBannerTitle}>{activeParent.name}</Text>
+                  <View style={styles.parentBannerTitleRow}>
+                    <View style={styles.bannerAccentBar} />
+                    <Text style={styles.parentBannerTitle}>{activeParent.name}</Text>
+                  </View>
                   <Text style={styles.parentBannerSubtitle}>
                     {activeParent.subcategories.length > 0
                       ? `${activeParent.subcategories.length} Subcategories`
@@ -428,9 +431,12 @@ export default function CategoriesScreen() {
                               />
                             </View>
                             <View style={styles.subcatTitleMeta}>
-                              <Text style={styles.subcatTitleText} numberOfLines={1}>
-                                {subcat.name}
-                              </Text>
+                              <View style={styles.subcatTitleRow}>
+                                <View style={styles.subcatItemAccentBar} />
+                                <Text style={styles.subcatTitleText} numberOfLines={1}>
+                                  {subcat.name}
+                                </Text>
+                              </View>
                               <Text style={styles.subcatCountText}>
                                 {hasProducts ? `${subcat.products.length} products` : 'Explore'}
                               </Text>
@@ -566,6 +572,17 @@ const styles = StyleSheet.create({
   parentBannerLeft: {
     flex: 1,
   },
+  parentBannerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  bannerAccentBar: {
+    width: 3.5,
+    height: 16,
+    borderRadius: 2,
+    backgroundColor: Colors.primary,
+  },
   parentBannerTitle: {
     fontSize: 17,
     fontWeight: '800',
@@ -576,7 +593,8 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: Colors.textMuted,
     fontWeight: '500',
-    marginTop: 1,
+    marginTop: 2,
+    marginLeft: 10.5,
   },
   subcatSpinnerBox: {
     flexDirection: 'row',
@@ -636,17 +654,30 @@ const styles = StyleSheet.create({
   subcatTitleMeta: {
     flex: 1,
   },
+  subcatTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  subcatItemAccentBar: {
+    width: 3,
+    height: 13,
+    borderRadius: 1.5,
+    backgroundColor: Colors.primary,
+  },
   subcatTitleText: {
     fontSize: 14,
     fontWeight: '700',
     color: Colors.text,
     letterSpacing: -0.2,
+    flexShrink: 1,
   },
   subcatCountText: {
     fontSize: 11,
     color: Colors.textMuted,
     fontWeight: '500',
     marginTop: 1,
+    marginLeft: 9,
   },
   seeAllRow: {
     flexDirection: 'row',

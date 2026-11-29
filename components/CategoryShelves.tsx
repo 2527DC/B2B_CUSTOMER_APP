@@ -166,10 +166,13 @@ export function CategoryShelves({
 
       {/* ── BELOW SECTION: Subcategories & Horizontally Swipeable Product Shelves ── */}
       <View style={styles.shelvesContainer}>
-        {/* Active Parent Category Summary Bar */}
+        {/* Active Parent Category Summary Bar with Brand Accent Pill */}
         <View style={styles.activeCategoryBar}>
           <View style={styles.activeCatLeft}>
-            <Text style={styles.activeCatTitle}>{activeCategory.name}</Text>
+            <View style={styles.activeCatTitleRow}>
+              <View style={styles.parentAccentBar} />
+              <Text style={styles.activeCatTitle}>{activeCategory.name}</Text>
+            </View>
             <Text style={styles.activeCatSubtitle}>
               {activeCategory.subcategories.length > 0
                 ? `${activeCategory.subcategories.length} subcategories available`
@@ -195,7 +198,7 @@ export function CategoryShelves({
               const hasProducts = Array.isArray(subcat.products) && subcat.products.length > 0;
               return (
                 <View key={`shelf-${subcat.id}`} style={styles.subcatShelfBlock}>
-                  {/* Subcategory Header: Small Image + Name + Item count + Arrow */}
+                  {/* Subcategory Header: Small Image + Accent Pill + Name + Item count + Arrow */}
                   <TouchableOpacity
                     style={styles.subcatHeaderBar}
                     activeOpacity={0.78}
@@ -210,9 +213,12 @@ export function CategoryShelves({
                         />
                       </View>
                       <View style={styles.subcatTitleBox}>
-                        <Text style={styles.subcatTitleText} numberOfLines={1}>
-                          {subcat.name}
-                        </Text>
+                        <View style={styles.subcatTitleRow}>
+                          <View style={styles.subcatAccentBar} />
+                          <Text style={styles.subcatTitleText} numberOfLines={1}>
+                            {subcat.name}
+                          </Text>
+                        </View>
                         <Text style={styles.subcatCountMeta}>
                           {hasProducts ? `${subcat.products.length} products` : 'Explore'}
                         </Text>
@@ -415,6 +421,17 @@ const styles = StyleSheet.create({
   activeCatLeft: {
     flex: 1,
   },
+  activeCatTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  parentAccentBar: {
+    width: 3.5,
+    height: 16,
+    borderRadius: 2,
+    backgroundColor: Colors.primary,
+  },
   activeCatTitle: {
     fontSize: 16.5,
     fontWeight: '800',
@@ -425,7 +442,8 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '500',
     color: Colors.textMuted,
-    marginTop: 1,
+    marginTop: 2,
+    marginLeft: 10.5,
   },
   viewAllParentBtn: {
     flexDirection: 'row',
@@ -489,17 +507,30 @@ const styles = StyleSheet.create({
   subcatTitleBox: {
     flex: 1,
   },
+  subcatTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  subcatAccentBar: {
+    width: 3,
+    height: 13,
+    borderRadius: 1.5,
+    backgroundColor: Colors.primary,
+  },
   subcatTitleText: {
     fontSize: 14.5,
     fontWeight: '700',
     color: Colors.text,
     letterSpacing: -0.2,
+    flexShrink: 1,
   },
   subcatCountMeta: {
     fontSize: 11,
     fontWeight: '500',
     color: Colors.textMuted,
     marginTop: 1,
+    marginLeft: 9,
   },
   subcatViewMoreRow: {
     flexDirection: 'row',
