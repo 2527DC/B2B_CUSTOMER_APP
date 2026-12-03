@@ -78,20 +78,25 @@ export default function CartScreen() {
           contentContainerStyle={styles.emptyContainer}
           refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchCart} />}
         >
-          <View style={styles.emptyIconCircle}>
-            <ShoppingBag size={48} color={Colors.primary} />
+          <View style={styles.emptyHero}>
+            <View style={styles.emptyIconCircle}>
+              <ShoppingBag size={48} color={Colors.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
+            <Text style={styles.emptySubtitle}>
+              {"Looks like you haven't added anything to your B2B cart yet."}
+            </Text>
+            <TouchableOpacity
+              style={styles.browseBtn}
+              onPress={() => router.push('/(tabs)')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.browseBtnText}>Browse Products</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
-          <Text style={styles.emptySubtitle}>
-            {"Looks like you haven't added anything to your B2B cart yet."}
-          </Text>
-          <TouchableOpacity
-            style={styles.browseBtn}
-            onPress={() => router.push('/(tabs)')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.browseBtnText}>Browse Products</Text>
-          </TouchableOpacity>
+          <View style={styles.emptyRecommendations}>
+            <CartRecommendationsSection onItemAdded={fetchCart} />
+          </View>
         </ScrollView>
       ) : (
         <View style={styles.container}>
@@ -101,28 +106,32 @@ export default function CartScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchCart} />}
           >
-            {/* Select All Bar */}
-            <View style={styles.selectAllHeader}>
+            {/* Selection Toolbar */}
+            <View style={styles.selectionToolbar}>
+              <Text style={styles.selectionStatusText}>
+                {cartSelectedCount} of {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'} selected
+              </Text>
+
               <TouchableOpacity
                 onPress={() => selectUnselectAll(!isAllSelected())}
-                style={styles.selectAllBtn}
+                style={[
+                  styles.selectAllPill,
+                  isAllSelected() && styles.selectAllPillActive,
+                ]}
                 activeOpacity={0.7}
               >
-                <View style={[styles.checkbox, isAllSelected() && styles.checkboxActive]}>
-                  {isAllSelected() && <Check size={14} color="#fff" strokeWidth={3} />}
-                </View>
-                <Text style={styles.selectAllText}>
-                  Select All ({cartItems.length} {cartItems.length === 1 ? 'item' : 'items'})
+                {isAllSelected() && (
+                  <Check size={13} color={Colors.primaryDark} strokeWidth={2.8} />
+                )}
+                <Text
+                  style={[
+                    styles.selectAllPillText,
+                    isAllSelected() && styles.selectAllPillTextActive,
+                  ]}
+                >
+                  {isAllSelected() ? 'Deselect All' : 'Select All'}
                 </Text>
               </TouchableOpacity>
-
-              {cartSelectedCount > 0 && (
-                <View style={styles.selectedCountBadge}>
-                  <Text style={styles.selectedCountBadgeText}>
-                    {cartSelectedCount} selected
-                  </Text>
-                </View>
-              )}
             </View>
 
             {/* Cart Items List */}
@@ -340,42 +349,39 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 24,
   },
-  selectAllHeader: {
+  selectionToolbar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
+    paddingHorizontal: 4,
+    marginBottom: 10,
   },
-  selectAllBtn: {
+  selectionStatusText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  selectAllPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 5,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
-  selectAllText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-  },
-  selectedCountBadge: {
+  selectAllPillActive: {
     backgroundColor: Colors.primary10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    borderColor: Colors.primary30,
   },
-  selectedCountBadgeText: {
-    fontSize: 11,
+  selectAllPillText: {
+    fontSize: 12,
     fontWeight: '700',
+    color: Colors.text,
+  },
+  selectAllPillTextActive: {
     color: Colors.primaryDark,
   },
   itemsList: {
@@ -528,10 +534,16 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     flexGrow: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
     paddingBottom: 80,
+  },
+  emptyHero: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyRecommendations: {
+    width: '100%',
+    marginTop: 12,
   },
   emptyIconCircle: {
     width: 96,
@@ -545,12 +557,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1e293b',
+    color: Colors.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: '#64748b',
+    color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,

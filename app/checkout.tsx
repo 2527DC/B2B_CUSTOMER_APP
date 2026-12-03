@@ -9,6 +9,10 @@ import {
   Alert,
   TextInput,
   Modal,
+  KeyboardAvoidingView,
+  Keyboard,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, MapPin, Store, CreditCard, ChevronRight, Plus, Check, Clock } from 'lucide-react-native';
@@ -46,7 +50,24 @@ interface Address {
 export default function CheckoutScreen() {
   const router = useRouter();
   const { fetchCart } = useCart();
-  const { stickyFooterPaddingBottom } = useBottomSpacing();
+  const { insets, stickyFooterPaddingBottom } = useBottomSpacing();
+  const { height: screenHeight } = useWindowDimensions();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const [checkoutData, setCheckoutData] = useState<any>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -729,10 +750,33 @@ export default function CheckoutScreen() {
         animationType="slide"
         transparent={true}
         visible={addressModalVisible}
-        onRequestClose={() => setAddressModalVisible(false)}
+        statusBarTranslucent
+        onRequestClose={() => {
+          Keyboard.dismiss();
+          setAddressModalVisible(false);
+        }}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+        <KeyboardAvoidingView
+          style={[
+            styles.modalOverlay,
+            Platform.OS === 'android' && keyboardHeight > 0
+              ? { paddingBottom: keyboardHeight }
+              : undefined,
+          ]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View
+            style={[
+              styles.modalContent,
+              {
+                maxHeight:
+                  keyboardHeight > 0
+                    ? Math.max(240, screenHeight - keyboardHeight - Math.max(insets.top, 24) - 16)
+                    : screenHeight * 0.8,
+                paddingBottom: keyboardHeight > 0 ? 16 : Math.max(insets.bottom, 20),
+              },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
                 Select {addressModalType === 'shipping' ? 'Shipping' : 'Billing'} Address
@@ -749,7 +793,11 @@ export default function CheckoutScreen() {
             </View>
 
             {newAddressVisible ? (
-              <ScrollView style={styles.addressForm} showsVerticalScrollIndicator={false}>
+              <ScrollView
+                style={styles.addressForm}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+              >
                 <Text style={styles.formTitle}>Add New Address</Text>
                 
                 <TextInput
@@ -865,7 +913,10 @@ export default function CheckoutScreen() {
                 )}
 
                 <TouchableOpacity
-                  onPress={() => setAddressModalVisible(false)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setAddressModalVisible(false);
+                  }}
                   style={styles.closeModalBtn}
                 >
                   <Text style={styles.closeModalBtnTxt}>Close</Text>
@@ -873,7 +924,7 @@ export default function CheckoutScreen() {
               </ScrollView>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

@@ -1,9 +1,15 @@
+import { Platform } from 'react-native';
+
 // ─── Base ───────────────────────────────────────────────────────────────────
 export const WEBSITE_URL = 'https://dhatri.store/';
 export const PUBLIC_URL = `${WEBSITE_URL}public/`;
 export const DRIVERS_API_URL = `${WEBSITE_URL}api/drivers`;
 
-const HOST = process.env.EXPO_PUBLIC_HOST_URL ?? 'https://dhatri-opal.vercel.app';
+const RAW_HOST = process.env.EXPO_PUBLIC_HOST_URL ?? 'https://dhatri-opal.vercel.app';
+const HOST =
+  Platform.OS === 'android'
+    ? RAW_HOST.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(:\d+)?/, '$110.0.2.2$3')
+    : RAW_HOST;
 // The Next.js API in production, or a local dev server on any port (localhost / 127.0.0.1 / local network IP)
 const isNextJsBackend =
   !HOST.includes('dhatri.store') ||
@@ -21,6 +27,8 @@ export const URLs = {
 
   // Home
   HOME_PAGE:          `${API}/homepage-data`,
+  MERCHANDISING_HOME: `${API}/merchandising/home`,
+  MERCHANDISING_SECTION: (slug: string) => `${API}/merchandising/sections/${slug}/products`,
 
   // Products
   ALL_PRODUCTS:       `${API}/seller/products`,

@@ -420,7 +420,11 @@ export default function CategoriesScreen() {
                         <TouchableOpacity
                           style={styles.subcatHeaderRow}
                           activeOpacity={0.75}
-                          onPress={() => router.push(`/search?category=${subcat.id}` as any)}
+                          onPress={() =>
+                            router.push(
+                              `/category/${subcat.id}?name=${encodeURIComponent(subcat.name)}` as any
+                            )
+                          }
                         >
                           <View style={styles.subcatHeaderLeft}>
                             <View style={styles.subcatThumbBox}>

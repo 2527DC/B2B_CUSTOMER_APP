@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -49,21 +49,33 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
   const [loading, setLoading] = useState(false);
   const [addingId, setAddingId] = useState<number | null>(null);
   const [successId, setSuccessId] = useState<number | null>(null);
+  const isMountedRef = useRef(true);
+  const removeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (removeTimerRef.current) {
+        clearTimeout(removeTimerRef.current);
+      }
+    };
+  }, []);
 
   const fetchRecommendations = useCallback(async () => {
     try {
-      setLoading(true);
+      if (isMountedRef.current) setLoading(true);
       const res = await apiClient.get<{ success: boolean; recommendations: RecommendedItem[] }>(
         URLs.CART_RECOMMENDATIONS
       );
-      if (res.data?.success && Array.isArray(res.data.recommendations)) {
+      if (isMountedRef.current && res.data?.success && Array.isArray(res.data.recommendations)) {
         setItems(res.data.recommendations);
       }
     } catch (err) {
       // Quiet fail to avoid blocking cart experience
       console.warn('[CartRecommendations] Error loading recommendations:', err);
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) setLoading(false);
     }
   }, []);
 
@@ -84,7 +96,7 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
 
   const handleQuickAdd = async (item: RecommendedItem) => {
     try {
-      setAddingId(item.sku_id);
+      if (isMountedRef.current) setAddingId(item.sku_id);
       const ok = await addToCart(
         Number(item.id),
         item.sku_id,
@@ -93,11 +105,15 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
         item.seller_id || 1
       );
 
-      if (ok) {
+      if (ok && isMountedRef.current) {
         setSuccessId(item.sku_id);
         if (onItemAdded) onItemAdded();
         // Remove item from recommendation list
-        setTimeout(() => {
+        if (removeTimerRef.current) {
+          clearTimeout(removeTimerRef.current);
+        }
+        removeTimerRef.current = setTimeout(() => {
+          if (!isMountedRef.current) return;
           setItems((prev) => prev.filter((p) => p.sku_id !== item.sku_id));
           setSuccessId(null);
         }, 800);
@@ -105,7 +121,7 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
     } catch (err) {
       console.error('[CartRecommendations] Quick add failed:', err);
     } finally {
-      setAddingId(null);
+      if (isMountedRef.current) setAddingId(null);
     }
   };
 
@@ -118,29 +134,34 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
   }
 
   // Determine section flavor
-  const isRecentRestock = items.some((i) => i.source === 'RECENT_PURCHASE');
+  const allRecent = items.every((i) => i.source === 'RECENT_PURCHASE');
+  const anyRecent = items.some((i) => i.source === 'RECENT_PURCHASE');
+  const sectionTitle = allRecent
+    ? 'Quick Restock (Regular Items)'
+    : anyRecent
+      ? 'Quick Restock & Recommended'
+      : 'Frequently Ordered Together';
+  const sectionSubtitle = allRecent
+    ? 'Forgot to restock your regular store inventory?'
+    : anyRecent
+      ? 'Restock regulars and popular warehouse picks'
+      : 'Complete your wholesale inventory shipment';
 
   return (
     <View style={styles.container}>
       {/* Section Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
-          <View style={[styles.iconCircle, isRecentRestock ? styles.iconCircleRestock : styles.iconCircleCross]}>
-            {isRecentRestock ? (
+          <View style={[styles.iconCircle, anyRecent ? styles.iconCircleRestock : styles.iconCircleCross]}>
+            {anyRecent ? (
               <RotateCcw size={16} color={Colors.primary} strokeWidth={2.5} />
             ) : (
-              <Sparkles size={16} color="#2563eb" strokeWidth={2.5} />
+              <Sparkles size={16} color={Colors.info} strokeWidth={2.5} />
             )}
           </View>
           <View>
-            <Text style={styles.titleText}>
-              {isRecentRestock ? 'Quick Restock (Regular Items)' : 'Frequently Ordered Together'}
-            </Text>
-            <Text style={styles.subtitleText}>
-              {isRecentRestock
-                ? 'Forgot to restock your regular store inventory?'
-                : 'Complete your wholesale inventory shipment'}
-            </Text>
+            <Text style={styles.titleText}>{sectionTitle}</Text>
+            <Text style={styles.subtitleText}>{sectionSubtitle}</Text>
           </View>
         </View>
       </View>
@@ -170,15 +191,19 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
                   <Image source={{ uri: URLs.assetUrl(imgSrc) }} style={styles.productImg} resizeMode="contain" />
                 ) : (
                   <View style={styles.fallbackImg}>
-                    <Package size={24} color="#94a3b8" />
+                    <Package size={24} color={Colors.textMuted} />
                   </View>
                 )}
 
-                {item.source === 'RECENT_PURCHASE' && item.last_ordered_days_ago ? (
+                {item.source === 'RECENT_PURCHASE' &&
+                item.last_ordered_days_ago !== undefined &&
+                item.last_ordered_days_ago !== null ? (
                   <View style={styles.restockBadge}>
-                    <Clock size={10} color="#047857" />
+                    <Clock size={10} color={Colors.primaryDark} />
                     <Text style={styles.restockBadgeText}>
-                      Ordered {item.last_ordered_days_ago}d ago
+                      {item.last_ordered_days_ago === 0
+                        ? 'Ordered today'
+                        : `Ordered ${item.last_ordered_days_ago}d ago`}
                     </Text>
                   </View>
                 ) : item.source === 'CROSS_SALE' ? (
@@ -223,7 +248,7 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
                 <LinearGradient
                   colors={
                     isSuccess
-                      ? [Colors.success, '#15803d']
+                      ? [Colors.success, Colors.primaryDark]
                       : [Colors.primaryDark, Colors.primary]
                   }
                   style={styles.btnGradient}
@@ -231,16 +256,16 @@ export function CartRecommendationsSection({ onItemAdded }: Props) {
                   end={{ x: 1, y: 0 }}
                 >
                   {isAdding ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
+                    <ActivityIndicator size="small" color={Colors.textWhite} />
                   ) : isSuccess ? (
                     <View style={styles.btnContent}>
-                      <Check size={13} color="#ffffff" strokeWidth={3} />
-                      <Text style={styles.btnText}>Added ✓</Text>
+                      <Check size={13} color={Colors.textWhite} strokeWidth={3} />
+                      <Text style={styles.btnText}>Added</Text>
                     </View>
                   ) : (
                     <View style={styles.btnContent}>
-                      <Plus size={13} color="#ffffff" strokeWidth={3} />
-                      <Text style={styles.btnText}>+ Add ({item.min_order_qty} MOQ)</Text>
+                      <Plus size={13} color={Colors.textWhite} strokeWidth={3} />
+                      <Text style={styles.btnText}>Add ({item.min_order_qty} MOQ)</Text>
                     </View>
                   )}
                 </LinearGradient>
@@ -278,17 +303,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary10,
   },
   iconCircleCross: {
-    backgroundColor: '#eff6ff',
+    backgroundColor: Colors.borderLight,
   },
   titleText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0f172a',
+    color: Colors.text,
     letterSpacing: -0.2,
   },
   subtitleText: {
     fontSize: 12,
-    color: '#64748b',
+    color: Colors.textSecondary,
     marginTop: 1,
   },
   scrollList: {
@@ -297,13 +322,13 @@ const styles = StyleSheet.create({
   },
   card: {
     width: 172,
-    backgroundColor: '#ffffff',
+    backgroundColor: Colors.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: Colors.border,
     padding: 10,
     justifyContent: 'space-between',
-    shadowColor: '#0f172a',
+    shadowColor: Colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -312,7 +337,7 @@ const styles = StyleSheet.create({
   imageWrap: {
     width: '100%',
     height: 105,
-    backgroundColor: '#f8fafc',
+    backgroundColor: Colors.background,
     borderRadius: 10,
     overflow: 'hidden',
     alignItems: 'center',
@@ -331,8 +356,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 6,
     left: 6,
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
+    backgroundColor: Colors.primary10,
+    borderColor: Colors.primary20,
     borderWidth: 1,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -344,14 +369,14 @@ const styles = StyleSheet.create({
   restockBadgeText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#047857',
+    color: Colors.primaryDark,
   },
   crossBadge: {
     position: 'absolute',
     top: 6,
     left: 6,
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    backgroundColor: Colors.borderLight,
+    borderColor: Colors.border,
     borderWidth: 1,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -360,7 +385,7 @@ const styles = StyleSheet.create({
   crossBadgeText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: Colors.info,
   },
   infoWrap: {
     marginTop: 8,
@@ -369,14 +394,14 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1e293b',
+    color: Colors.text,
     lineHeight: 18,
     minHeight: 36,
   },
   packText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748b',
+    color: Colors.textSecondary,
   },
   priceRow: {
     flexDirection: 'row',
@@ -392,7 +417,7 @@ const styles = StyleSheet.create({
   rateVal: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#94a3b8',
+    color: Colors.textMuted,
   },
   quickAddBtn: {
     marginTop: 10,
@@ -416,7 +441,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   btnText: {
-    color: '#ffffff',
+    color: Colors.textWhite,
     fontSize: 11,
     fontWeight: '700',
   },

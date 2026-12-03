@@ -15,3 +15,10 @@ export { OfflineView } from './OfflineView';
 export { OfflineBanner } from './OfflineBanner';
 export { HomeCategorySections, type SubcategoryItem, type CategorySectionItem } from './HomeCategorySections';
 export { CategoryShelves, type ParentCategoryItem, type SubcategoryShelfItem } from './CategoryShelves';
+export {
+  MerchandisingShelves,
+  MerchandisingProductCard,
+  type MerchandisingProduct,
+  type MerchandisingSection,
+  type MerchandisingBulkTier,
+} from './MerchandisingShelves';

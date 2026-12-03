@@ -9,6 +9,7 @@ import {
   ProductCard, OfflineView, OfflineBanner,
   HomeCategorySections, type SubcategoryItem, type CategorySectionItem,
   CategoryShelves, type ParentCategoryItem, type SubcategoryShelfItem,
+  MerchandisingShelves,
 } from '@/components';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { X, PackageOpen, ArrowLeft, ChevronRight, Package, LayoutGrid } from 'lucide-react-native';
@@ -210,6 +211,7 @@ export default function HomeScreen() {
   const [categorySections, setCategorySections] = useState<CategorySectionItem[]>([]);
   const [rawCategories, setRawCategories] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [merchandisingRefreshKey, setMerchandisingRefreshKey] = useState(0);
 
   // Brand selection state
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
@@ -618,6 +620,7 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(() => {
     fetchHomeData(true);
+    setMerchandisingRefreshKey((k) => k + 1);
     fetchCustomerNotifications(1)
       .then((res) => {
         if (typeof res.unreadCount === 'number') setUnreadCount(res.unreadCount);
@@ -807,6 +810,11 @@ export default function HomeScreen() {
           onSelectBrand={handleSelectBrand}
           onViewAll={() => router.push('/brands')}
         />
+      )}
+
+      {/* Dynamic Merchandising Shelves (after Top Brands, above Shop By Category) */}
+      {!selectedBrand && categoryTrail.length === 0 && (
+        <MerchandisingShelves refreshKey={merchandisingRefreshKey} />
       )}
 
       {/* ── Brand Filtered Products ── */}

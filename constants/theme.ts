@@ -36,6 +36,15 @@ export interface ThemePalette {
   warning: string;        // --warning_color
   danger: string;         // --danger_color
   info: string;
+
+  // Dynamic Merchandising & Spotlight Tokens
+  spotlightBg: string;
+  spotlightBorder: string;
+  spotlightBadgeBg: string;
+  campaignBg: string;
+  campaignBorder: string;
+  campaignHeaderBg: string;
+  campaignBannerScrim: string;
 }
 
 export interface ComponentTheme {
@@ -129,6 +138,14 @@ export function createTheme(
     warning: '#e09079',
     danger: '#ff6d68',
     info: '#3b82f6',
+
+    spotlightBg: '#fffbeb',
+    spotlightBorder: '#d97706',
+    spotlightBadgeBg: '#b45309',
+    campaignBg: '#f0f7f2',
+    campaignBorder: '#d7e7dc',
+    campaignHeaderBg: adjustColor(primaryClean, -12),
+    campaignBannerScrim: 'rgba(15, 23, 42, 0.48)',
     ...overrides,
   };
 }
