@@ -91,6 +91,12 @@ apiClient.interceptors.response.use(
         url: error.config?.url,
         message: 'Device lost internet connection or server unreachable',
       });
+    } else if (status === 401) {
+      console.warn('⚠️ [Auth Session Expired/Invalid]:', {
+        url: error.config?.url,
+        status,
+        data: error.response?.data,
+      });
     } else {
       console.error('❌ [API Response Error]:', {
         url: error.config?.url,

@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Link } from 'expo-router';
-import { useAuth, fetchSmsEnabled, STATIC_DEV_OTP } from '@/context/AuthContext';
+import { useAuth, fetchAuthConfig, STATIC_DEV_OTP } from '@/context/AuthContext';
 import Input from '@/components/Input';
 import Button from '@/components/Button';
 import { WEBSITE_URL } from '@/config/urls';
@@ -26,14 +26,15 @@ export default function LoginScreen() {
   const router = useRouter();
   const { login, sendOtp, loginWithOtp } = useAuth();
 
-  // Test credentials matching dhatri-driver
-  const [phone, setPhone] = useState('9632728795');
-  const [password, setPassword] = useState('admin@123');
-  const [otp, setOtp] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState(STATIC_DEV_OTP);
 
-  const [loginMode, setLoginMode] = useState<'password' | 'otp'>('password');
+  const [loginMode, setLoginMode] = useState<'password' | 'otp'>('otp');
+  const [otpLoginEnabled, setOtpLoginEnabled] = useState(true);
+  const [passwordLoginEnabled, setPasswordLoginEnabled] = useState(false);
   const [smsEnabled, setSmsEnabled] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
+  const [otpSent, setOtpSent] = useState(true);
 
   const [errors, setErrors] = useState<{ phone?: string; password?: string; otp?: string }>({});
   const [loading, setLoading] = useState(false);
@@ -41,11 +42,24 @@ export default function LoginScreen() {
 
   useEffect(() => {
     let active = true;
-    fetchSmsEnabled().then((enabled) => {
+    fetchAuthConfig().then((cfg) => {
       if (!active) return;
-      setSmsEnabled(enabled);
-      if (enabled) {
-        setOtp((prev) => (prev === STATIC_DEV_OTP ? '' : prev));
+      setSmsEnabled(cfg.smsEnabled);
+      setOtpLoginEnabled(cfg.customerOtpLoginEnabled);
+      setPasswordLoginEnabled(cfg.customerPasswordLoginEnabled);
+
+      if (cfg.customerOtpLoginEnabled) {
+        setLoginMode('otp');
+        if (cfg.smsEnabled) {
+          setOtp((prev) => (prev === STATIC_DEV_OTP ? '' : prev));
+          setOtpSent(false);
+        } else {
+          setOtp(STATIC_DEV_OTP);
+          setOtpSent(true);
+        }
+      } else if (cfg.customerPasswordLoginEnabled) {
+        setLoginMode('password');
+        setOtp('');
         setOtpSent(false);
       }
     });
@@ -229,54 +243,56 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          {/* Mode Switcher */}
-          <View style={styles.modeToggle}>
-            <TouchableOpacity
-              style={[
-                styles.modeButton,
-                loginMode === 'password' && styles.modeButtonActive,
-              ]}
-              onPress={() => {
-                setLoginMode('password');
-                setOtpSent(false);
-                setOtp('');
-                setErrors({});
-              }}
-              activeOpacity={0.8}
-            >
-              <Text
+          {/* Mode Switcher (only shown when both OTP & Password login are enabled) */}
+          {otpLoginEnabled && passwordLoginEnabled && (
+            <View style={styles.modeToggle}>
+              <TouchableOpacity
                 style={[
-                  styles.modeButtonText,
-                  loginMode === 'password' && styles.modeButtonTextActive,
+                  styles.modeButton,
+                  loginMode === 'otp' && styles.modeButtonActive,
                 ]}
+                onPress={() => {
+                  setLoginMode('otp');
+                  setOtpSent(!smsEnabled);
+                  setOtp(smsEnabled ? '' : STATIC_DEV_OTP);
+                  setErrors({});
+                }}
+                activeOpacity={0.8}
               >
-                Password Login
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.modeButtonText,
+                    loginMode === 'otp' && styles.modeButtonTextActive,
+                  ]}
+                >
+                  OTP Login
+                </Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.modeButton,
-                loginMode === 'otp' && styles.modeButtonActive,
-              ]}
-              onPress={() => {
-                setLoginMode('otp');
-                setOtpSent(!smsEnabled);
-                setOtp(smsEnabled ? '' : STATIC_DEV_OTP);
-                setErrors({});
-              }}
-              activeOpacity={0.8}
-            >
-              <Text
+              <TouchableOpacity
                 style={[
-                  styles.modeButtonText,
-                  loginMode === 'otp' && styles.modeButtonTextActive,
+                  styles.modeButton,
+                  loginMode === 'password' && styles.modeButtonActive,
                 ]}
+                onPress={() => {
+                  setLoginMode('password');
+                  setOtpSent(false);
+                  setOtp('');
+                  setErrors({});
+                }}
+                activeOpacity={0.8}
               >
-                OTP Login
-              </Text>
-            </TouchableOpacity>
-          </View>
+                <Text
+                  style={[
+                    styles.modeButtonText,
+                    loginMode === 'password' && styles.modeButtonTextActive,
+                  ]}
+                >
+                  Password Login
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Form */}
           <View style={styles.form}>

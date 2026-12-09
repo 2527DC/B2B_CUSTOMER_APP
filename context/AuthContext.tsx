@@ -54,17 +54,40 @@ export type OnboardingStepPayload =
 
 export const STATIC_DEV_OTP = '1234';
 
+export interface AppAuthConfig {
+  smsEnabled: boolean;
+  customerOtpLoginEnabled: boolean;
+  customerPasswordLoginEnabled: boolean;
+}
+
+/**
+ * Loads public auth & SMS flags from the backend.
+ * Defaults to OTP-enabled, Password-disabled, static dev OTP 1234 if unreachable.
+ */
+export async function fetchAuthConfig(): Promise<AppAuthConfig> {
+  try {
+    const res = await apiClient.get(URLs.APP_CONFIG, { timeout: 6000 });
+    return {
+      smsEnabled: res.data?.smsEnabled === true,
+      customerOtpLoginEnabled: res.data?.customerOtpLoginEnabled !== false,
+      customerPasswordLoginEnabled: res.data?.customerPasswordLoginEnabled === true,
+    };
+  } catch {
+    return {
+      smsEnabled: false,
+      customerOtpLoginEnabled: true,
+      customerPasswordLoginEnabled: false,
+    };
+  }
+}
+
 /**
  * Checks whether an SMS provider is active on the backend.
  * Defaults to false (static OTP 1234 mode) if config cannot be loaded.
  */
 export async function fetchSmsEnabled(): Promise<boolean> {
-  try {
-    const res = await apiClient.get(URLs.APP_CONFIG, { timeout: 6000 });
-    return res.data?.smsEnabled === true;
-  } catch {
-    return false;
-  }
+  const cfg = await fetchAuthConfig();
+  return cfg.smsEnabled;
 }
 
 function extractAuthErrorMessage(error: any, fallback: string): string {
@@ -269,7 +292,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 return persistUserOnly(freshUser);
               }
             })
-            .catch(() => {});
+            .catch(async (err: any) => {
+              if (err?.response?.status === 401) {
+                setAuthToken(null);
+                setUser(null);
+                setIsAuthenticated(false);
+                await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData']).catch(() => {});
+              }
+            });
         }
       } catch (error) {
         console.error('Failed to load auth session:', error);
@@ -544,6 +574,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await persistUserOnly(updatedUser);
       return updatedUser;
     } catch (error: any) {
+      if (error?.response?.status === 401) {
+        setAuthToken(null);
+        setUser(null);
+        setIsAuthenticated(false);
+        await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData']).catch(() => {});
+        return null;
+      }
       console.error('Refresh user error:', error?.response?.data || error.message);
       return null;
     }
