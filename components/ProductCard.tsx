@@ -4,7 +4,7 @@ import { Check, Package, Plus } from 'lucide-react-native';
 import type { Product } from '@/types/catalog';
 import { useRouter } from 'expo-router';
 import { useCart } from '@/context/CartContext';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { formatRate, pricePerKg } from '@/lib/perKg';
 
 interface ProductCardProps {
@@ -243,6 +243,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: {
+    fontFamily: Fonts.bold,
     fontSize: 13,
     fontWeight: '700',
     color: Colors.text,
@@ -251,6 +252,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   description: {
+    fontFamily: Fonts.regular,
     fontSize: 12,
     color: Colors.textSecondary,
     marginTop: 2,
@@ -269,6 +271,7 @@ const styles = StyleSheet.create({
   },
   // The bag price is the strongest thing on the card, in deep primary green
   priceSm: {
+    fontFamily: Fonts.bold,
     fontSize: 15.5,
     fontWeight: '800',
     color: Colors.primaryDark,
@@ -276,6 +279,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   priceMd: {
+    fontFamily: Fonts.bold,
     fontSize: 17.5,
     fontWeight: '800',
     color: Colors.primaryDark,
@@ -283,6 +287,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   unit: {
+    fontFamily: Fonts.semiBold,
     fontSize: 11.5,
     fontWeight: '600',
     color: Colors.textSecondary,
@@ -290,6 +295,7 @@ const styles = StyleSheet.create({
   },
   // Clean, modern red strikethrough MRP
   mrp: {
+    fontFamily: Fonts.semiBold,
     fontSize: 11.5,
     fontWeight: '600',
     color: '#DC2626', // Vibrant crimson red for strike-through discount comparison
@@ -318,6 +324,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   perKgText: {
+    fontFamily: Fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
     color: Colors.primaryDark,
@@ -328,6 +335,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
   },
   perKgUnit: {
+    fontFamily: Fonts.bold,
     fontSize: 10,
     fontWeight: '700',
     color: Colors.primary,
@@ -344,6 +352,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   discountTagText: {
+    fontFamily: Fonts.bold,
     fontSize: 9.5,
     fontWeight: '800',
     color: Colors.textWhite,
@@ -370,12 +379,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   addPillText: {
+    fontFamily: Fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
     color: Colors.primary,
     letterSpacing: 0.4,
   },
   addPillTextInCart: {
+    fontFamily: Fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
     color: Colors.textWhite,

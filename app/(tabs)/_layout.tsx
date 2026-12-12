@@ -3,7 +3,7 @@ import { View, StyleSheet, Text } from 'react-native';
 import { Tabs, Redirect } from 'expo-router';
 import { Home, LayoutGrid, ShoppingCart, Package, User } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { useCart } from '@/context/CartContext';
 import { useAuth, getOnboardingTargetPath } from '@/context/AuthContext';
 import { useBottomSpacing } from '@/hooks/useBottomSpacing';
@@ -76,6 +76,7 @@ export default function TabLayout() {
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '600',
+            fontFamily: Fonts.semiBold,
             marginTop: 4,
           },
           tabBarActiveTintColor: activeColor,
@@ -94,6 +95,7 @@ export default function TabLayout() {
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '600',
+            fontFamily: Fonts.semiBold,
             marginTop: 4,
           },
           tabBarActiveTintColor: activeColor,
@@ -137,6 +139,7 @@ export default function TabLayout() {
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '600',
+            fontFamily: Fonts.semiBold,
             marginTop: 4,
           },
           tabBarActiveTintColor: activeColor,
@@ -155,6 +158,7 @@ export default function TabLayout() {
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '600',
+            fontFamily: Fonts.semiBold,
             marginTop: 4,
           },
           tabBarActiveTintColor: activeColor,
@@ -221,6 +225,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
   },
   badgeText: {
+    fontFamily: Fonts.bold,
     color: Colors.textWhite,
     fontSize: 11,
     fontWeight: '700',

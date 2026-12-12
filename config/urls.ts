@@ -5,7 +5,9 @@ export const WEBSITE_URL = 'https://dhatri.store/';
 export const PUBLIC_URL = `${WEBSITE_URL}public/`;
 export const DRIVERS_API_URL = `${WEBSITE_URL}api/drivers`;
 
-const RAW_HOST = process.env.EXPO_PUBLIC_HOST_URL ?? 'https://dhatri-opal.vercel.app';
+// Default to production; only an explicit EXPO_PUBLIC_HOST_URL overrides it.
+// Trim whitespace/trailing slashes so "https://host/" cannot produce "//api/..." URLs.
+const RAW_HOST = (process.env.EXPO_PUBLIC_HOST_URL?.trim() || 'https://dhatri-opal.vercel.app').replace(/\/+$/, '');
 const HOST =
   Platform.OS === 'android'
     ? RAW_HOST.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(:\d+)?/, '$110.0.2.2$3')

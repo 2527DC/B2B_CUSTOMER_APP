@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
-import { View, StyleSheet, ActivityIndicator, BackHandler, Platform, ToastAndroid } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, BackHandler, Platform, ToastAndroid, Text, TextInput } from 'react-native';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider, useAuth, getOnboardingTargetPath } from '@/context/AuthContext';
@@ -10,7 +11,7 @@ import { WishlistProvider } from '@/context/WishlistContext';
 import { CartProvider } from '@/context/CartContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { AppUpdateModal } from '@/components';
 import * as Notifications from 'expo-notifications';
 import { registerForPushNotificationsAsync } from '@/lib/notifications';
@@ -18,7 +19,20 @@ import { registerForPushNotificationsAsync } from '@/lib/notifications';
 // Keep the splash screen (with app logo) visible until resources and auth are loaded
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-function RootLayoutNav() {
+// Professional default typography: Inter for Text/TextInput that do not
+// specify their own fontFamily (explicit Fonts.* styles still win per-screen).
+const textDefaultProps = (Text as any).defaultProps ?? {};
+(Text as any).defaultProps = {
+  ...textDefaultProps,
+  style: [textDefaultProps.style, { fontFamily: Fonts.regular }],
+};
+const textInputDefaultProps = (TextInput as any).defaultProps ?? {};
+(TextInput as any).defaultProps = {
+  ...textInputDefaultProps,
+  style: [textInputDefaultProps.style, { fontFamily: Fonts.regular }],
+};
+
+function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
   const { isOnboarded, isAuthenticated, isLoading, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -138,12 +152,12 @@ function RootLayoutNav() {
   }, [isOnboarded, isAuthenticated, isLoading, user, segments]);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && fontsReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [isLoading]);
+  }, [isLoading, fontsReady]);
 
-  if (isLoading) {
+  if (isLoading || !fontsReady) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.primary} />
@@ -181,6 +195,16 @@ function RootLayoutNav() {
 export default function RootLayout() {
   useFrameworkReady();
 
+  // Load professional Inter weights. On error, proceed anyway (system font
+  // fallback) so the app can never hang on the splash/loading screen.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  const fontsReady = fontsLoaded || !!fontError;
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
@@ -188,7 +212,7 @@ export default function RootLayout() {
           <WishlistProvider>
             <CartProvider>
               <View style={styles.container}>
-                <RootLayoutNav />
+                <RootLayoutNav fontsReady={fontsReady} />
                 <AppUpdateModal />
                 <StatusBar style="auto" />
               </View>

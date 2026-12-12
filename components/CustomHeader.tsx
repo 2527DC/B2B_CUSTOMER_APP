@@ -4,6 +4,7 @@ import { Search, Bell, SlidersHorizontal } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/context/ThemeContext';
+import { Fonts } from '@/constants/theme';
 
 interface CustomHeaderProps {
   onSearchPress?: () => void;
@@ -145,6 +146,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   brandTitle: {
+    fontFamily: Fonts.bold,
     fontSize: 20,
     fontWeight: '800',
     color: '#ffffff',
@@ -159,12 +161,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   b2bBadgeText: {
+    fontFamily: Fonts.bold,
     color: '#ffffff',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   brandSubtitle: {
+    fontFamily: Fonts.medium,
     fontSize: 11,
     color: 'rgba(255, 255, 255, 0.82)',
     fontWeight: '500',
@@ -196,6 +200,7 @@ const styles = StyleSheet.create({
     borderColor: '#ffffff',
   },
   badgeText: {
+    fontFamily: Fonts.bold,
     color: '#ffffff',
     fontSize: 10,
     fontWeight: '800',
@@ -216,6 +221,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchPlaceholder: {
+    fontFamily: Fonts.medium,
     flex: 1,
     fontSize: 13.5,
     color: '#94a3b8',

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import type { Brand } from '@/types/catalog';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 
 interface BrandSectionProps {
   brands: Brand[];
@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   title: {
+    fontFamily: Fonts.bold,
     fontSize: 20,
     fontWeight: '800',
     color: '#0f172a',
@@ -114,6 +115,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ecfdf5',
   },
   seeAll: {
+    fontFamily: Fonts.bold,
     fontSize: 12,
     color: Colors.primary,
     fontWeight: '700',
@@ -158,6 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   brandName: {
+    fontFamily: Fonts.semiBold,
     marginTop: 8,
     fontSize: 12,
     color: '#1e293b',
@@ -166,6 +169,7 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
   brandNameSelected: {
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     fontWeight: '800',
   },

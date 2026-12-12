@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import type { Product } from '@/types/catalog';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 
 const DEFAULT_CATEGORY_FALLBACKS: Record<string, string> = {
   flour: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80',
@@ -48,25 +48,25 @@ const getCategoryPhotoFallback = (name?: string): string => {
   return DEFAULT_CATEGORY_FALLBACKS.rice;
 };
 
-// Light greyish-green (soft sage) background matching Dhatri's brand aesthetic
-const THEME_TINT = '#F0F4F1';
+// Soft primary tint fill for subcategory image tiles (theme token, see AGENTS.md)
+const THEME_TINT = Colors.primary10;
 
 const getTintForCategory = (_name?: string, _index: number = 0): string => {
   return THEME_TINT;
 };
 
 /**
- * Format section title like Udaan:
- * "Cereals, Atta & Dals" or "Oil, Sugar & Salt"
+ * Parent category name for a section header.
+ * The parent is ONLY the section header — it is never rendered as a card
+ * and never combined with subcategory names into one heading.
+ * Legacy cached sections may not carry `parentName`: fall back to the
+ * parent-flagged item, then to the first name before any comma.
  */
-function formatSectionTitle(rawName: string): string {
-  const parts = (rawName || '').split(',').map((p) => p.trim()).filter(Boolean);
-  if (parts.length === 0) return 'Categories';
-  if (parts.length === 1) return parts[0];
-  if (parts.length === 2) return `${parts[0]} & ${parts[1]}`;
-  if (parts.length === 3) return `${parts[0]}, ${parts[1]} & ${parts[2]}`;
-  // 4+ items: display first 2 and 3rd with &
-  return `${parts[0]}, ${parts[1]} & ${parts[2]}`;
+function getParentName(section: CategorySectionItem): string {
+  if (section.parentName?.trim()) return section.parentName.trim();
+  const parentItem = section.subcategories?.find((s) => s.isParent);
+  if (parentItem?.name?.trim()) return parentItem.name.trim();
+  return (section.name || '').split(',')[0].trim() || 'Categories';
 }
 
 /**
@@ -102,16 +102,21 @@ export interface SubcategoryItem {
 
 export interface CategorySectionItem {
   id: string;
-  name: string; // Formatted as "Parent, Subcategory 1, Subcategory 2..."
+  // Legacy combined label kept for cache compatibility; the UI heading
+  // always uses `parentName` (parent category name only).
+  name: string;
+  parentName?: string;
   subcategories: SubcategoryItem[];
 }
 
 interface HomeCategorySectionsProps {
   sections: CategorySectionItem[];
   onSelectSubcategory: (subcategory: SubcategoryItem) => void;
+  // Opens the full list of ALL subcategories of the tapped section's parent.
+  onViewAllSubcategories?: (section: CategorySectionItem) => void;
 }
 
-export function HomeCategorySections({ sections, onSelectSubcategory }: HomeCategorySectionsProps) {
+export function HomeCategorySections({ sections, onSelectSubcategory, onViewAllSubcategories }: HomeCategorySectionsProps) {
   if (!sections || sections.length === 0) {
     return null;
   }
@@ -119,24 +124,34 @@ export function HomeCategorySections({ sections, onSelectSubcategory }: HomeCate
   return (
     <View style={styles.container}>
       {sections.map((section) => {
-        if (!section.subcategories || section.subcategories.length === 0) {
+        // Subcategory cards only: the parent item (legacy cache shape)
+        // must never be rendered as the first card in the row.
+        const childSubcategories = (section.subcategories || []).filter((s) => !s.isParent);
+        if (childSubcategories.length === 0) {
           return null;
         }
 
-        const sectionHeading = formatSectionTitle(section.name);
+        const parentName = getParentName(section);
 
         return (
           <View key={`sec-${section.id}`} style={styles.sectionCard}>
-            {/* Header: Section Title (e.g. "Cereals, Atta & Dals") */}
+            {/* Header: green accent bar + parent category name only */}
             <View style={styles.headerRow}>
-              <Text style={styles.sectionTitle} numberOfLines={1}>
-                {sectionHeading}
-              </Text>
-              {section.subcategories.length > 3 ? (
+              <View style={styles.headerTitleWrap}>
+                <View style={styles.accentBar} />
+                <View style={styles.headerTextWrap}>
+                  <Text style={styles.sectionTitle} numberOfLines={1}>
+                    {parentName}
+                  </Text>
+                </View>
+              </View>
+              {onViewAllSubcategories ? (
                 <TouchableOpacity
                   activeOpacity={0.7}
-                  onPress={() => onSelectSubcategory(section.subcategories[0])}
+                  onPress={() => onViewAllSubcategories(section)}
                   style={styles.viewAllRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View all ${parentName} subcategories`}
                 >
                   <Text style={styles.viewAllText}>View All</Text>
                   <ChevronRight size={13} color={Colors.primary} strokeWidth={2.5} />
@@ -144,30 +159,43 @@ export function HomeCategorySections({ sections, onSelectSubcategory }: HomeCate
               ) : null}
             </View>
 
-            {/* Single Horizontal Slidable Row for Categories/Subcategories */}
+            {/* Single Horizontal Slidable Row of Subcategory Cards Only */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.scrollListContainer}
             >
-              {section.subcategories.map((subcat, idx) => {
+              {childSubcategories.map((subcat, idx) => {
                 const tintBg = getTintForCategory(subcat.name, idx);
+                const itemCount = subcat.productCount ?? subcat.products?.length ?? 0;
                 return (
                   <TouchableOpacity
                     key={`sub-${subcat.id}`}
-                    style={styles.horizontalItem}
+                    style={styles.card}
                     activeOpacity={0.82}
                     onPress={() => onSelectSubcategory(subcat)}
+                    accessibilityRole="button"
+                    accessibilityLabel={subcat.name}
                   >
-                    {/* Pastel / Warm Rounded Image Container */}
-                    <View style={[styles.tileImageContainer, { backgroundColor: tintBg }]}>
+                    {/* Card image (top, full-bleed) */}
+                    <View style={[styles.cardImageWrap, { backgroundColor: tintBg }]}>
                       <CategoryCardImage uri={subcat.image} name={subcat.name} />
                     </View>
 
-                    {/* Subcategory Label */}
-                    <Text style={styles.tileLabel} numberOfLines={2}>
-                      {subcat.name}
-                    </Text>
+                    {/* Card info: subcategory name, item count, green arrow circle */}
+                    <View style={styles.cardInfo}>
+                      <View style={styles.cardTextWrap}>
+                        <Text style={styles.cardTitle} numberOfLines={2}>
+                          {subcat.name}
+                        </Text>
+                        <Text style={styles.cardCount} numberOfLines={1}>
+                          {itemCount > 0 ? `${itemCount} items` : 'Explore'}
+                        </Text>
+                      </View>
+                      <View style={styles.arrowCircle}>
+                        <ChevronRight size={18} color={Colors.textWhite} strokeWidth={2.6} />
+                      </View>
+                    </View>
                   </TouchableOpacity>
                 );
               })}
@@ -181,36 +209,57 @@ export function HomeCategorySections({ sections, onSelectSubcategory }: HomeCate
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 8,
+    marginTop: 16,
     marginBottom: 16,
-    gap: 8,
+    gap: 22,
   },
   sectionCard: {
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 4,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    alignItems: 'flex-start',
+    backgroundColor: Colors.surface,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: Colors.borderLight,
     paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  headerTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    flex: 1,
+  },
+  accentBar: {
+    width: 4,
+    height: 22,
+    borderRadius: 2,
+    backgroundColor: Colors.primary,
+    marginTop: 2,
+    marginRight: 8,
+  },
+  headerTextWrap: {
+    flex: 1,
   },
   sectionTitle: {
-    fontSize: 16.5,
+    fontFamily: Fonts.semiBold,
+    fontSize: 20,
     fontWeight: '800',
-    color: '#1e293b',
+    color: Colors.text,
     letterSpacing: -0.3,
-    flex: 1,
   },
   viewAllRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
+    marginTop: 4,
     paddingVertical: 2,
     paddingHorizontal: 4,
   },
   viewAllText: {
+    fontFamily: Fonts.medium,
     fontSize: 12,
     fontWeight: '700',
     color: Colors.primary,
@@ -219,37 +268,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 14,
     paddingHorizontal: 16,
+    marginTop: 12,
   },
-  horizontalItem: {
-    width: 140,
-    alignItems: 'center',
-  },
-  tileImageContainer: {
-    width: 140,
-    aspectRatio: 1.05,
-    borderRadius: 16,
-    backgroundColor: THEME_TINT,
+  card: {
+    width: 160,
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#e0eae2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#142918',
+    borderColor: Colors.borderLight,
+    overflow: 'hidden',
+    shadowColor: Colors.text,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
     elevation: 3,
+  },
+  cardImageWrap: {
+    width: '100%',
+    height: 148,
+    backgroundColor: THEME_TINT,
+    overflow: 'hidden',
   },
   cardImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 15,
   },
-  tileLabel: {
-    marginTop: 8,
+  cardInfo: {
+    height: 88,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  cardTextWrap: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontFamily: Fonts.semiBold,
     fontSize: 13.5,
     lineHeight: 17,
-    fontWeight: '600',
-    color: '#1e293b',
-    textAlign: 'center',
+    fontWeight: '700',
+    color: Colors.text,
+    minHeight: 34,
+  },
+  cardCount: {
+    fontFamily: Fonts.regular,
+    marginTop: 3,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '500',
+    color: Colors.textSecondary,
+  },
+  arrowCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

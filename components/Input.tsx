@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, TextInput, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { Fonts } from '@/constants/theme';
 
 interface InputProps {
   label?: string;
@@ -60,12 +61,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   label: {
+    fontFamily: Fonts.medium,
     fontSize: 14,
     fontWeight: '600',
     color: '#374151',
     marginBottom: 6,
   },
   input: {
+    fontFamily: Fonts.regular,
     borderWidth: 1,
     borderColor: '#d1d5db',
     borderRadius: 8,

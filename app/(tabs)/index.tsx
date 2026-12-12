@@ -8,7 +8,7 @@ import {
   CustomHeader, PromoSlider, BrandSection,
   ProductCard, OfflineView, OfflineBanner,
   HomeCategorySections, type SubcategoryItem, type CategorySectionItem,
-  CategoryShelves, type ParentCategoryItem, type SubcategoryShelfItem,
+  type ParentCategoryItem, type SubcategoryShelfItem,
   MerchandisingShelves,
 } from '@/components';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -207,7 +207,6 @@ export default function HomeScreen() {
   const [featuredBrands, setFeaturedBrands] = useState<Brand[]>([]);
   const [sliderImages, setSliderImages] = useState<string[]>([]);
   const [parentCategories, setParentCategories] = useState<ParentCategoryItem[]>([]);
-  const [selectedParentId, setSelectedParentId] = useState<string>('');
   const [categorySections, setCategorySections] = useState<CategorySectionItem[]>([]);
   const [rawCategories, setRawCategories] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -295,9 +294,6 @@ export default function HomeScreen() {
                   };
                 });
                 setParentCategories(initialShelves);
-                if (initialShelves.length > 0) {
-                  setSelectedParentId(initialShelves[0].id);
-                }
               }
               setLoading(false);
             }
@@ -548,6 +544,33 @@ export default function HomeScreen() {
   };
 
   /**
+   * Home "View All" for a parent category section:
+   * opens a drilldown level listing ALL subcategories of that parent.
+   * No products are shown at this level — subcategories only.
+   */
+  const handleViewAllSubcategories = (section: CategorySectionItem) => {
+    setSelectedBrand(null);
+    setSelectedBrandName(null);
+
+    const parentName =
+      section.parentName?.trim() || (section.name || '').split(',')[0].trim();
+    const childSubcategories = (section.subcategories || []).filter((s) => !s.isParent);
+
+    if (!parentName || childSubcategories.length === 0) return;
+
+    setCategoryTrail((prev) => [
+      ...prev,
+      {
+        id: String(section.id),
+        name: parentName,
+        isLeaf: false,
+        subcategories: childSubcategories,
+        products: [],
+      },
+    ]);
+  };
+
+  /**
    * Browse all products directly under a parent category
    */
   const handleViewAllCategoryProducts = async (level: CategoryLevel) => {
@@ -699,9 +722,6 @@ export default function HomeScreen() {
 
         const builtShelves = buildParentCategoryShelves(categoryList);
         setParentCategories(builtShelves);
-        if (builtShelves.length > 0 && !selectedParentId) {
-          setSelectedParentId(builtShelves[0].id);
-        }
 
         const builtSections = buildCategorySections(categoryList);
         setCategorySections(builtSections);
@@ -1053,37 +1073,34 @@ export default function HomeScreen() {
           )}
         </View>
       ) : (
-        /* ── Root Home: Single Horizontal Row for Parent Categories + Below Subcategories & Product Shelves ── */
+        /* ── Root Home: Parent category sections.
+              Parent = section header only; horizontally scrollable
+              subcategory cards underneath; no product listing here. ── */
         parentCategories.length > 0 ? (
-          <CategoryShelves
-            parentCategories={parentCategories}
-            selectedCategoryId={selectedParentId}
-            onSelectParentCategory={(parentId) => setSelectedParentId(parentId)}
-            onOpenSubcategoryDetail={(subcat) => {
-              handleCategoryPress({
-                id: subcat.id,
-                name: subcat.name,
-                image: subcat.image,
-                categoryId: subcat.parentId,
-                categoryName: subcat.parentName,
-                productCount: subcat.products?.length || 0,
-                products: subcat.products,
-              });
-            }}
-            onViewAllParentProducts={(parent) => {
-              handleViewAllCategoryProducts({
-                id: parent.id,
-                name: parent.name,
-                isLeaf: true,
-                subcategories: [],
-                products: parent.parentProducts || [],
-              });
-            }}
+          <HomeCategorySections
+            sections={parentCategories.map((parent) => ({
+              id: parent.id,
+              name: parent.name,
+              parentName: parent.name,
+              subcategories: parent.subcategories.map((sub) => ({
+                id: sub.id,
+                name: sub.name,
+                image: sub.image,
+                categoryId: sub.parentId,
+                categoryName: sub.parentName,
+                productCount: sub.products?.length || 0,
+                products: sub.products,
+                isParent: false,
+              })),
+            }))}
+            onSelectSubcategory={handleCategoryPress}
+            onViewAllSubcategories={handleViewAllSubcategories}
           />
         ) : (
           <HomeCategorySections
             sections={categorySections}
             onSelectSubcategory={handleCategoryPress}
+            onViewAllSubcategories={handleViewAllSubcategories}
           />
         )
       )}

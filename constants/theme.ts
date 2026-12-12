@@ -229,4 +229,17 @@ export const ThemePresets: Record<string, { name: string; primary: string }> = {
  */
 export const Colors: ThemePalette = createTheme(ThemePresets.dhatri.primary);
 
+/**
+ * Professional app typography — Inter (loaded in app/_layout.tsx via expo-font).
+ * Use Fonts.regular/medium for body text, semiBold/bold for headings & emphasis.
+ * Pair the family with the matching weight only; do not rely on fontWeight
+ * synthesis for a different Inter weight.
+ */
+export const Fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const;
+
 export default Colors;

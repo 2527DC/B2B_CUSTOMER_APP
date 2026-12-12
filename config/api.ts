@@ -76,6 +76,8 @@ apiClient.interceptors.request.use(
 );
 
 // ─── Response interceptor ────────────────────────────────────────────────────
+let lastNetworkWarningAt = 0;
+
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     console.log('✅ [API Response Success]:', {
@@ -86,11 +88,37 @@ apiClient.interceptors.response.use(
   },
   (error: AxiosError) => {
     const status = error.response?.status;
-    if (error.message === 'Network Error' || !status) {
-      console.warn('⚠️ [Network Connectivity Notice]:', {
-        url: error.config?.url,
-        message: 'Device lost internet connection or server unreachable',
+    const retryConfig = error.config as
+      | (InternalAxiosRequestConfig & { _networkRetryCount?: number })
+      | undefined;
+
+    // One automatic retry for idempotent GETs on a transient network failure
+    // (e.g. emulator/server hiccup) — never more than once, never for mutations.
+    if (
+      !status &&
+      retryConfig &&
+      retryConfig.method?.toLowerCase() === 'get' &&
+      (retryConfig._networkRetryCount ?? 0) < 1
+    ) {
+      retryConfig._networkRetryCount = (retryConfig._networkRetryCount ?? 0) + 1;
+      return new Promise((resolve) => {
+        setTimeout(() => resolve(apiClient(retryConfig)), 1000);
       });
+    }
+
+    if (error.message === 'Network Error' || !status) {
+      // Warn at most once per 30s so a dead host cannot spam the console.
+      const now = Date.now();
+      if (now - lastNetworkWarningAt > 30_000) {
+        lastNetworkWarningAt = now;
+        console.warn('⚠️ [Network Connectivity Notice]:', {
+          url: error.config?.url,
+          baseURL: apiClient.defaults.baseURL,
+          message:
+            'Device lost internet connection or server unreachable. ' +
+            'Check EXPO_PUBLIC_HOST_URL in .env (restart Metro with `npx expo start -c` after changing it).',
+        });
+      }
     } else if (status === 401) {
       console.warn('⚠️ [Auth Session Expired/Invalid]:', {
         url: error.config?.url,
