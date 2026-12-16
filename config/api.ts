@@ -124,11 +124,29 @@ apiClient.interceptors.response.use(
     });
     return response;
   },
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     const status = error.response?.status;
     const retryConfig = error.config as
-      | (InternalAxiosRequestConfig & { _networkRetryCount?: number })
+      | (InternalAxiosRequestConfig & { _networkRetryCount?: number; _retried?: boolean })
       | undefined;
+
+    // 401 with a live refresh token: rotate once and retry the original
+    // request transparently instead of forcing re-login.
+    if (
+      status === 401 &&
+      retryConfig &&
+      !retryConfig._retried &&
+      !(retryConfig.url || '').includes('/auth/refresh') &&
+      !(retryConfig.url || '').includes('/auth/login')
+    ) {
+      retryConfig._retried = true;
+      const refreshed = await tryRefreshSession();
+      if (refreshed && _authToken) {
+        retryConfig.headers = retryConfig.headers || {};
+        retryConfig.headers.Authorization = `Bearer ${_authToken}`;
+        return apiClient(retryConfig);
+      }
+    }
 
     // One automatic retry for idempotent GETs on a transient network failure
     // (e.g. emulator/server hiccup) — never more than once, never for mutations.
