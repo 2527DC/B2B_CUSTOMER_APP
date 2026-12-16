@@ -611,11 +611,25 @@ export default function CheckoutScreen() {
                     ? parseFloat(item.total_price)
                     : (isInclusive ? baseTotal : baseTotal + (baseTotal * rate) / 100);
 
+                  const productName = item.product?.product?.product_name || 'Product';
+                  const thumbSrc =
+                    item.product?.product?.thumbnail_image_source ||
+                    item.product?.product?.thumbnail_image_url ||
+                    item.product?.product?.thum_img ||
+                    item.product?.product?.thumb_img ||
+                    item.product?.thumbnail_image_source ||
+                    item.thumbnail_image_source ||
+                    item.thum_img;
+                  const productImg = thumbSrc ? URLs.assetUrl(thumbSrc) : null;
+
                   return (
                     <View key={item.id} style={styles.itemCard}>
+                      <View style={styles.itemCardRow}>
+                        <CheckoutProductImage uri={productImg} label={productName} />
+                        <View style={styles.itemCardContent}>
                       <View style={styles.itemRowTop}>
-                        <Text style={styles.itemName} numberOfLines={1}>
-                          {item.product?.product?.product_name || 'Product'}
+                        <Text style={styles.itemName} numberOfLines={2}>
+                          {productName}
                         </Text>
                         <Text style={styles.itemPrice}>₹{lineTotal.toLocaleString('en-IN')}</Text>
                       </View>
@@ -646,6 +660,8 @@ export default function CheckoutScreen() {
                             </Text>
                           </View>
                         )}
+                      </View>
+                        </View>
                       </View>
 
                       {/* Item-level Tax Breakdown */}
@@ -1110,6 +1126,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#f1f5f9',
     gap: 6,
+  },
+  itemCardRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  itemCardContent: {
+    flex: 1,
+    gap: 6,
+  },
+  itemImageBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 8,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   itemRowTop: {
     flexDirection: 'row',
