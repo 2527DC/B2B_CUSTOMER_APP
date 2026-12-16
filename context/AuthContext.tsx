@@ -610,12 +610,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await apiClient.post(URLs.LOGOUT).catch(() => {});
+      const storedRefresh =
+        (await AsyncStorage.getItem('@refresh_token')) ||
+        (await AsyncStorage.getItem('refreshToken'));
+      await apiClient.post(URLs.LOGOUT, { refreshToken: storedRefresh }).catch(() => {});
     } catch (e) {
       // ignore
     }
     try {
-      await AsyncStorage.multiRemove(['@auth_token', '@auth_user', 'authToken', 'userData']);
+      await AsyncStorage.multiRemove(['@auth_token', '@auth_user', 'authToken', 'userData', '@refresh_token', 'refreshToken']);
       setAuthToken(null);
       setUser(null);
       setIsAuthenticated(false);
