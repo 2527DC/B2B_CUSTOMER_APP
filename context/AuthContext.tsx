@@ -347,7 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           warehouse_id: rawUser?.warehouse_id ?? rawUser?.seller_id ?? null,
         };
 
-        await persistSession(token, normalizedUser);
+        await persistSession(token, normalizedUser, response.data?.refreshToken);
         setIsLoading(false);
         return true;
       }
@@ -435,7 +435,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const rawUser = response.data.user || response.data.customer;
         const normalizedUser: User = normalizeUser(rawUser, cleanPhone);
 
-        await persistSession(token, normalizedUser);
+        await persistSession(token, normalizedUser, response.data?.refreshToken);
         setIsLoading(false);
         return true;
       }
