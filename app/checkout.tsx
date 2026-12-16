@@ -13,9 +13,10 @@ import {
   Keyboard,
   Platform,
   useWindowDimensions,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, MapPin, Store, CreditCard, ChevronRight, Plus, Check, Clock } from 'lucide-react-native';
+import { ArrowLeft, MapPin, Store, CreditCard, ChevronRight, Plus, Check, Clock, Package } from 'lucide-react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { goBack } from '@/lib/navigation';
 import { useCart } from '@/context/CartContext';
@@ -45,6 +46,30 @@ interface Address {
   postal_code: string;
   is_shipping_default: number;
   is_billing_default: number;
+}
+
+// Product thumbnail for a bill line. Falls back to a placeholder box when the
+// product has no image or the image fails to load, so the bill never shows a broken image.
+function CheckoutProductImage({ uri, label }: { uri?: string | null; label?: string }) {
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+
+  if (!uri || failedUri === uri) {
+    return (
+      <View style={styles.itemImageBox} accessibilityLabel={label}>
+        <Package size={20} color={Colors.textMuted} strokeWidth={1.6} />
+      </View>
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.itemImageBox}
+      resizeMode="cover"
+      onError={() => setFailedUri(uri)}
+      accessibilityLabel={label}
+    />
+  );
 }
 
 export default function CheckoutScreen() {
