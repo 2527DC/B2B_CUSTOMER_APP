@@ -237,9 +237,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   // Helper to persist session keys across both naming formats
-  const persistSession = async (token: string, userData: any) => {
+  const persistSession = async (token: string, userData: any, refreshToken?: string) => {
     await AsyncStorage.setItem('@auth_token', token);
     await AsyncStorage.setItem('authToken', token);
+    if (refreshToken) {
+      await AsyncStorage.setItem('@refresh_token', refreshToken);
+      await AsyncStorage.setItem('refreshToken', refreshToken);
+    }
     if (userData) {
       const serialized = JSON.stringify(userData);
       await AsyncStorage.setItem('@auth_user', serialized);
