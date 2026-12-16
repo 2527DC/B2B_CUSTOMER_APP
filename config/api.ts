@@ -75,6 +75,44 @@ apiClient.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error),
 );
 
+// ─── Refresh-token rotation (persistent sessions) ───────────────────────────
+// Access tokens expire (7d); the rotating refresh token (90d sliding) keeps
+// the user signed in. Only explicit logout (or a dead refresh token) ends
+// the session. Single-flight: concurrent 401s share one refresh call.
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const stored =
+        (await AsyncStorage.getItem('@refresh_token')) ||
+        (await AsyncStorage.getItem('refreshToken'));
+      if (!stored) return false;
+      const base = apiClient.defaults.baseURL || '';
+      const refreshUrl = `${base.replace(/\/app$/, '')}/auth/refresh`;
+      const resp = await axios.post(refreshUrl, { refreshToken: stored }, { timeout: 15000 });
+      const token = resp.data?.token;
+      const newRefresh = resp.data?.refreshToken;
+      if (!token) return false;
+      _authToken = token;
+      apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      await AsyncStorage.setItem('@auth_token', token);
+      await AsyncStorage.setItem('authToken', token);
+      if (newRefresh) {
+        await AsyncStorage.setItem('@refresh_token', newRefresh);
+        await AsyncStorage.setItem('refreshToken', newRefresh);
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 // ─── Response interceptor ────────────────────────────────────────────────────
 let lastNetworkWarningAt = 0;
 
