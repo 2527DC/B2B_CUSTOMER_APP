@@ -301,7 +301,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setAuthToken(null);
                 setUser(null);
                 setIsAuthenticated(false);
-                await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData']).catch(() => {});
+                await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData', '@refresh_token', 'refreshToken']).catch(() => {});
               }
             });
         }
@@ -582,7 +582,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthToken(null);
         setUser(null);
         setIsAuthenticated(false);
-        await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData']).catch(() => {});
+        await AsyncStorage.multiRemove(['@auth_token', 'authToken', '@auth_user', 'userData', '@refresh_token', 'refreshToken']).catch(() => {});
         return null;
       }
       console.error('Refresh user error:', error?.response?.data || error.message);
