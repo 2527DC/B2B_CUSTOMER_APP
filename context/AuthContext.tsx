@@ -385,7 +385,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             role: 'driver_b2b',
           };
 
-          await persistSession(token, normalizedUser);
+          await persistSession(token, normalizedUser, driverRes.data?.refreshToken);
           setIsLoading(false);
           return true;
         }
@@ -469,7 +469,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: rawUser?.email || email,
         };
 
-        await persistSession(token, normalizedUser);
+        await persistSession(token, normalizedUser, response.data?.refreshToken);
         setIsLoading(false);
         return true;
       }
