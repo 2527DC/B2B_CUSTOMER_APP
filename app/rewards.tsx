@@ -206,7 +206,7 @@ export default function RewardsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Copy coupon code ${reward.code}`}
               android_ripple={{ color: Colors.primary10 }}
-              hitSlop={{ top: 4, bottom: 4 }}
+              hitSlop={{ top: 6, bottom: 6 }}
             >
               {copiedCodeId === reward.id ? (
                 <Check size={14} color={Colors.primaryDark} />
@@ -548,9 +548,9 @@ const styles = StyleSheet.create({
   },
   codeTextMuted: { color: Colors.textMuted },
   copyBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: Colors.primary10,
     justifyContent: 'center',
     alignItems: 'center',
