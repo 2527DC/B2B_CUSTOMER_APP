@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors, Fonts } from '@/constants/theme';
 import { AppUpdateModal } from '@/components';
+import RewardCelebrationHost from '@/components/RewardCelebrationHost';
 import * as Notifications from 'expo-notifications';
 import { registerForPushNotificationsAsync } from '@/lib/notifications';
 
@@ -183,6 +184,7 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" options={{ headerShown: false }} />
+      <Stack.Screen name="rewards" options={{ headerShown: false }} />
       <Stack.Screen name="search" options={{ headerShown: false }} />
       <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
       <Stack.Screen name="wishlist" options={{ headerShown: false }} />
@@ -214,6 +216,7 @@ export default function RootLayout() {
               <View style={styles.container}>
                 <RootLayoutNav fontsReady={fontsReady} />
                 <AppUpdateModal />
+                <RewardCelebrationHost />
                 <StatusBar style="auto" />
               </View>
             </CartProvider>

@@ -12,6 +12,7 @@ import { DownloadCloud, Sparkles, X } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import apiClient from '@/config/api';
 import { URLs } from '@/config/urls';
+import { ANDROID_PACKAGE_ID, IOS_APP_STORE_ID } from '@/config/urls';
 import { Colors } from '@/constants/theme';
 
 export interface AppVersionInfo {
@@ -24,8 +25,8 @@ export interface AppVersionInfo {
   app_store_url?: string;
 }
 
-const APP_PACKAGE_ID = 'com.shree.dhatri';
-const APP_STORE_ID = '6777317003';
+const APP_PACKAGE_ID = ANDROID_PACKAGE_ID;
+const APP_STORE_ID = IOS_APP_STORE_ID;
 
 /**
  * Compares two semantic version strings: e.g. "1.0.9" vs "1.0.8"

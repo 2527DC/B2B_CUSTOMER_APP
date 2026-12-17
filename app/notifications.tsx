@@ -26,6 +26,7 @@ import {
   PackageCheck,
   XCircle,
   ChevronRight,
+  Gift,
 } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import { URLs } from '@/config/urls';
@@ -36,7 +37,7 @@ import {
   NotificationItem,
 } from '@/lib/notifications';
 
-type FilterTab = 'all' | 'orders' | 'products_offers';
+type FilterTab = 'all' | 'orders' | 'products_offers' | 'rewards';
 
 interface NotificationVisuals {
   typeTag: string;
@@ -175,6 +176,28 @@ export default function NotificationsScreen() {
       };
     }
 
+    // 5b. Rewards earned / wallet credit received
+    if (
+      event.includes('reward') ||
+      event.includes('wallet_credit') ||
+      textToMatch.includes('reward') ||
+      textToMatch.includes('wallet credit') ||
+      data.rewardType ||
+      data.couponCode
+    ) {
+      const isWalletCredit =
+        event.includes('wallet_credit') || textToMatch.includes('wallet credit');
+      return {
+        typeTag: isWalletCredit ? 'WALLET CREDIT' : 'REWARD EARNED',
+        tagColor: Colors.primaryDark,
+        tagBg: Colors.primary10,
+        icon: <Gift size={20} color={Colors.primary} strokeWidth={2.2} />,
+        iconBg: Colors.primary10,
+        iconBorder: Colors.primary20,
+        actionText: 'View Rewards \u203a',
+      };
+    }
+
     // 6. Offers / Coupons / Discounts
     if (
       textToMatch.includes('coupon') ||
@@ -239,11 +262,22 @@ export default function NotificationsScreen() {
     };
   };
 
-  const getNotificationCategory = (item: NotificationItem): 'order' | 'product' | 'offer' => {
+  const getNotificationCategory = (item: NotificationItem): 'order' | 'product' | 'offer' | 'rewards' => {
     const event = (item.eventKey || '').toLowerCase();
     const title = (item.title || '').toLowerCase();
     const body = (item.body || '').toLowerCase();
     const data = item.data || {};
+
+    if (
+      event.includes('reward') ||
+      event.includes('wallet_credit') ||
+      data.rewardType ||
+      data.couponCode ||
+      title.includes('reward') ||
+      title.includes('wallet credit')
+    ) {
+      return 'rewards';
+    }
 
     if (
       event.includes('order') ||
@@ -354,7 +388,14 @@ export default function NotificationsScreen() {
     const productId = data.product_id || data.productId;
     const route = data.route;
 
-    if (orderId) {
+    const isRewardEvent =
+      (item.eventKey || '').toLowerCase().includes('reward') ||
+      (item.eventKey || '').toLowerCase().includes('wallet_credit') ||
+      route === '/rewards' ||
+      route === '/wallet';
+    if (isRewardEvent) {
+      router.push((route === '/wallet' ? '/wallet' : '/rewards') as any);
+    } else if (orderId) {
       router.push(`/order/${orderId}` as any);
     } else if (productId) {
       router.push(`/product/${productId}` as any);
@@ -368,6 +409,9 @@ export default function NotificationsScreen() {
     if (activeTab === 'all') return notifications;
     if (activeTab === 'orders') {
       return notifications.filter((item) => getNotificationCategory(item) === 'order');
+    }
+    if (activeTab === 'rewards') {
+      return notifications.filter((item) => getNotificationCategory(item) === 'rewards');
     }
     // 'products_offers'
     return notifications.filter((item) => {
@@ -539,6 +583,16 @@ export default function NotificationsScreen() {
             Products & Offers
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === 'rewards' && styles.tabButtonActive]}
+          onPress={() => setActiveTab('rewards')}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.tabText, activeTab === 'rewards' && styles.tabTextActive]}>
+            Rewards
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Main Notification List */}
@@ -599,6 +653,8 @@ export default function NotificationsScreen() {
                   ? "You're all caught up! New order updates, promotional deals, and stock alerts will appear here."
                   : activeTab === 'orders'
                   ? 'No order updates currently available.'
+                  : activeTab === 'rewards'
+                  ? 'Coupons you redeem and wallet credits you earn will appear here.'
                   : 'No product drops or promotional offers at this time.'}
               </Text>
             </View>

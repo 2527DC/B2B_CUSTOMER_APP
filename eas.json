@@ -6,7 +6,12 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_ENV": "local",
+        "EXPO_PUBLIC_LOCAL_HOST_URL": "http://localhost:3000",
+        "EXPO_PUBLIC_API_STYLE": "next"
+      }
     },
     "preview": {
       "distribution": "internal",
@@ -14,13 +19,19 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_HOST_URL": "https://dhatri-opal.vercel.app"
+        "EXPO_PUBLIC_API_ENV": "production",
+        "EXPO_PUBLIC_PRODUCTION_HOST_URL": "https://dhatri-opal.vercel.app",
+        "EXPO_PUBLIC_API_STYLE": "next",
+        "EXPO_PUBLIC_WEBSITE_URL": "https://dhatri.store"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_HOST_URL": "https://dhatri-opal.vercel.app"
+        "EXPO_PUBLIC_API_ENV": "production",
+        "EXPO_PUBLIC_PRODUCTION_HOST_URL": "https://dhatri-opal.vercel.app",
+        "EXPO_PUBLIC_API_STYLE": "next",
+        "EXPO_PUBLIC_WEBSITE_URL": "https://dhatri.store"
       }
     }
   },

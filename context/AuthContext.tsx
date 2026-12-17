@@ -359,9 +359,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         primaryErr?.response?.data?.error || primaryErr?.response?.data?.message;
 
       // 2. Fallback attempt: if test credentials from dhatri-driver are used or primary failed,
-      // try drivers API endpoint on test.dhatri.store as fallback
+      // try the drivers API endpoint (host from EXPO_PUBLIC_WEBSITE_URL via URLs.DRIVERS_API_URL)
       try {
-        console.log('Attempting driver login fallback on test.dhatri.store...');
+        console.log('Attempting driver login fallback via drivers API...');
         const driverRes = await axios.post(`${DRIVERS_API_URL}/login`, {
           phone: cleanPhone,
           password,

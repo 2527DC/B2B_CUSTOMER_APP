@@ -28,6 +28,7 @@ import {
 } from 'lucide-react-native';
 import { useAuth, hasDefaultCustomerName } from '@/context/AuthContext';
 import { Colors } from '@/constants/theme';
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_NUMBER } from '@/config/urls';
 
 export default function PendingApprovalScreen() {
   const router = useRouter();
@@ -46,14 +47,30 @@ export default function PendingApprovalScreen() {
   };
 
   const handleSupportCall = () => {
-    Linking.openURL('tel:+919876543210').catch(() => {
-      Alert.alert('Support Helpline', 'Please call our support desk at +91 98765 43210');
+    if (!SUPPORT_WHATSAPP_NUMBER) {
+      Alert.alert('Support Helpline', 'Support number is not configured yet.');
+      return;
+    }
+    Linking.openURL(`tel:+${SUPPORT_WHATSAPP_NUMBER}`).catch(() => {
+      Alert.alert(
+        'Support Helpline',
+        `Please call our support desk at ${SUPPORT_PHONE_DISPLAY || SUPPORT_WHATSAPP_NUMBER}`
+      );
     });
   };
 
   const handleSupportWhatsApp = () => {
-    Linking.openURL('https://wa.me/919876543210?text=Hi%20Dhatri%20Team%2C%20checking%20my%20store%20verification%20status').catch(() => {
-      Alert.alert('WhatsApp Support', 'Reach us at +91 98765 43210');
+    if (!SUPPORT_WHATSAPP_NUMBER) {
+      Alert.alert('WhatsApp Support', 'Support number is not configured yet.');
+      return;
+    }
+    Linking.openURL(
+      `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi Dhatri Team, checking my store verification status')}`
+    ).catch(() => {
+      Alert.alert(
+        'WhatsApp Support',
+        `Reach us at ${SUPPORT_PHONE_DISPLAY || SUPPORT_WHATSAPP_NUMBER}`
+      );
     });
   };
 

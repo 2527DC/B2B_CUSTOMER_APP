@@ -1,6 +1,72 @@
 import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { URLs } from './urls';
+import { API_LOGGING, URLs } from './urls';
+
+// ─── API terminal logging (EXPO_PUBLIC_API_LOGGING in .env) ──────────────────
+// Logs method/url/params/body (redacted) and status/response/time to the
+// Metro terminal. Sensitive keys are masked; long strings truncated.
+const SENSITIVE_KEY = /token|password|otp|secret|authorization|refresh/i;
+const MAX_LOG_STRING = 600;
+
+function redactForLog(value: unknown, depth = 0): unknown {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'string') {
+    return value.length > MAX_LOG_STRING ? `${value.slice(0, MAX_LOG_STRING)}…[truncated]` : value;
+  }
+  if (typeof value !== 'object') return value;
+  if (value instanceof FormData) {
+    const keys: string[] = [];
+    try {
+      value.forEach((_v, key) => keys.push(key));
+    } catch {
+      /* ignore */
+    }
+    return `[FormData fields: ${keys.join(', ')}]`;
+  }
+  if (depth > 4) return '[truncated]';
+  if (Array.isArray(value)) return value.map((item) => redactForLog(item, depth + 1));
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    out[key] = SENSITIVE_KEY.test(key) ? '••••••' : redactForLog(val, depth + 1);
+  }
+  return out;
+}
+
+function logApiRequest(
+  config: InternalAxiosRequestConfig & { metadata?: { startTime: number } },
+  hasAuth: boolean
+) {
+  if (!API_LOGGING) return;
+  config.metadata = { startTime: Date.now() };
+  const fullUrl = config.url?.startsWith('http')
+    ? config.url
+    : `${config.baseURL ?? ''}${config.url ?? ''}`;
+  console.log('🚀 [API Request]', {
+    method: config.method?.toUpperCase(),
+    url: fullUrl,
+    hasAuth,
+    ...(config.params ? { params: redactForLog(config.params) } : {}),
+    ...(config.data !== undefined ? { data: redactForLog(config.data) } : {}),
+  });
+}
+
+function logApiResponse(
+  label: string,
+  config: (InternalAxiosRequestConfig & { metadata?: { startTime: number } }) | undefined,
+  status: number | undefined,
+  data: unknown
+) {
+  if (!API_LOGGING) return;
+  const startedAt = config?.metadata?.startTime;
+  const icon = label.includes('Error') ? '❌' : '✅';
+  console.log(`${icon} [${label}]`, {
+    method: config?.method?.toUpperCase(),
+    url: config?.url,
+    status,
+    ...(startedAt ? { durationMs: Date.now() - startedAt } : {}),
+    data: redactForLog(data),
+  });
+}
 
 // ─── Axios client instance ───────────────────────────────────────────────────
 const apiClient = axios.create({
@@ -56,15 +122,7 @@ apiClient.interceptors.request.use(
         delete config.headers['Content-Type'];
       }
 
-      const fullUrl = config.url?.startsWith('http')
-        ? config.url
-        : `${config.baseURL ?? ''}${config.url ?? ''}`;
-
-      console.log('🚀 [API Request]:', {
-        method: config.method?.toUpperCase(),
-        url: fullUrl,
-        hasAuth: !!_authToken,
-      });
+      logApiRequest(config, !!_authToken);
 
       return config;
     } catch (error) {
@@ -118,10 +176,7 @@ let lastNetworkWarningAt = 0;
 
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    console.log('✅ [API Response Success]:', {
-      url: response.config.url,
-      status: response.status,
-    });
+    logApiResponse('API Response Success', response.config, response.status, response.data);
     return response;
   },
   async (error: AxiosError) => {
@@ -129,6 +184,8 @@ apiClient.interceptors.response.use(
     const retryConfig = error.config as
       | (InternalAxiosRequestConfig & { _networkRetryCount?: number; _retried?: boolean })
       | undefined;
+
+    logApiResponse('API Response Error', retryConfig, status, error.response?.data ?? error.message);
 
     // 401 with a live refresh token: rotate once and retry the original
     // request transparently instead of forcing re-login.
@@ -172,7 +229,8 @@ apiClient.interceptors.response.use(
           baseURL: apiClient.defaults.baseURL,
           message:
             'Device lost internet connection or server unreachable. ' +
-            'Check EXPO_PUBLIC_HOST_URL in .env (restart Metro with `npx expo start -c` after changing it).',
+            `Check EXPO_PUBLIC_API_ENV / host URLs in .env (current baseURL: ${apiClient.defaults.baseURL}). ` +
+            'Restart Metro with `npx expo start -c` after changing .env.',
         });
       }
     } else if (status === 401) {

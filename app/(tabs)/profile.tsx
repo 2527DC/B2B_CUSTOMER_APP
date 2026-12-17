@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
-import { Bell, HelpCircle, LogOut, ShieldCheck } from 'lucide-react-native';
+import { Bell, Gift, HelpCircle, LogOut, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { Colors, getComponentTheme } from '@/constants/theme';
@@ -269,6 +269,7 @@ export default function ProfileScreen() {
           <SectionTitle>Settings & support</SectionTitle>
           <MenuGroup
             rows={[
+              { key: 'rewards', icon: Gift, title: 'Rewards', subtitle: 'Coupons, savings and wallet credits', onPress: () => router.push('/rewards' as any) },
               { key: 'notifications', icon: Bell, title: 'Notifications', subtitle: 'Order updates and offers', onPress: () => router.push('/notifications') },
               {
                 key: 'help',

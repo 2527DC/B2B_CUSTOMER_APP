@@ -25,6 +25,9 @@ import { URLs } from '@/config/urls';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '@/constants/theme';
 import RazorpayCheckout, { RazorpayOptions, RazorpaySuccess } from '@/components/RazorpayCheckout';
+import RewardCelebrationModal, {
+  type RewardCelebration,
+} from '@/components/RewardCelebrationModal';
 import { useBottomSpacing } from '@/hooks/useBottomSpacing';
 
 type PaymentMethod = 'cod' | 'razorpay';
@@ -113,6 +116,26 @@ export default function CheckoutScreen() {
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   // Guards against handling more than one outcome (success/failure/dismiss) per Razorpay session
   const paymentActiveRef = useRef(false);
+  // Reward celebration popup (coupon applied on this order); the stored
+  // callback runs when the popup is dismissed.
+  const [rewardCelebration, setRewardCelebration] = useState<RewardCelebration | null>(null);
+  const afterRewardRef = useRef<(() => void) | null>(null);
+  const pendingRewardRef = useRef<RewardCelebration | null>(null);
+
+  const showRewardCelebration = useCallback(
+    (reward: RewardCelebration, afterDismiss: () => void) => {
+      afterRewardRef.current = afterDismiss;
+      setRewardCelebration(reward);
+    },
+    []
+  );
+
+  const dismissRewardCelebration = useCallback(() => {
+    setRewardCelebration(null);
+    const after = afterRewardRef.current;
+    afterRewardRef.current = null;
+    after?.();
+  }, []);
 
   // New Address Form Fields
   const [formName, setFormName] = useState('');
@@ -273,7 +296,15 @@ export default function CheckoutScreen() {
       await apiClient.post(URLs.ADD_ADDRESS, {
         name: formName,
         phone: formPhone,
-        email: formEmail || 'no-email@dhatri.store',
+        email:
+          formEmail ||
+          `no-email@${(() => {
+            try {
+              return new URL(URLs.WEBSITE_URL).hostname;
+            } catch {
+              return 'invalid.local';
+            }
+          })()}`,
         address: formAddress,
         city: formCity,
         state: formState,
@@ -361,6 +392,20 @@ export default function CheckoutScreen() {
         },
       });
 
+      const placedReward: RewardCelebration | null = response.data?.reward
+        ? {
+            couponCode: response.data.reward.couponCode || null,
+            discountAmount: Number(response.data.reward.discountAmount || 0),
+            walletCreditAmount: Number(response.data.reward.walletCreditAmount || 0),
+            orderNumber: response.data.order?.orderNumber
+              ? String(response.data.order.orderNumber)
+              : null,
+          }
+        : null;
+      const hasReward =
+        !!placedReward &&
+        ((placedReward.discountAmount ?? 0) > 0 || (placedReward.walletCreditAmount ?? 0) > 0);
+
       if ((response.status === 201 || response.status === 200) && paymentMethod === 'razorpay') {
         const order = response.data?.order;
         const placed: PlacedOrder = {
@@ -368,18 +413,29 @@ export default function CheckoutScreen() {
           orderNumber: String(order.orderNumber),
         };
         setPlacedOrder(placed);
+        // Celebrate after payment verifies, not before the payment sheet.
+        pendingRewardRef.current = hasReward ? placedReward : null;
         await fetchCart(); // order-store has already removed these items from the cart
         await startRazorpayPayment(placed);
       } else if (response.status === 201 || response.status === 200) {
-        Alert.alert('Success', 'Order placed successfully!', [
-          {
-            text: 'OK',
-            onPress: async () => {
+        if (hasReward && placedReward) {
+          showRewardCelebration(placedReward, () => {
+            void (async () => {
               await fetchCart(); // Clear cart items locally
               router.replace('/(tabs)');
+            })();
+          });
+        } else {
+          Alert.alert('Success', 'Order placed successfully!', [
+            {
+              text: 'OK',
+              onPress: async () => {
+                await fetchCart(); // Clear cart items locally
+                router.replace('/(tabs)');
+              },
             },
-          },
-        ]);
+          ]);
+        }
       } else {
         Alert.alert('Error', 'Failed to place the order.');
       }
@@ -444,9 +500,15 @@ export default function CheckoutScreen() {
     try {
       // Only Razorpay's signed response is sent; the backend verifies it with the key secret
       await apiClient.post(URLs.RAZORPAY_VERIFY, payment);
-      Alert.alert('Payment Successful', `Order #${placedOrder.orderNumber} has been paid and placed successfully!`, [
-        { text: 'OK', onPress: () => router.replace('/(tabs)') },
-      ]);
+      const pendingReward = pendingRewardRef.current;
+      pendingRewardRef.current = null;
+      if (pendingReward) {
+        showRewardCelebration(pendingReward, () => router.replace('/(tabs)'));
+      } else {
+        Alert.alert('Payment Successful', `Order #${placedOrder.orderNumber} has been paid and placed successfully!`, [
+          { text: 'OK', onPress: () => router.replace('/(tabs)') },
+        ]);
+      }
     } catch (e: any) {
       console.error('Razorpay verify error:', e?.response?.data || e.message);
       Alert.alert(
@@ -784,6 +846,18 @@ export default function CheckoutScreen() {
         onSuccess={handleRazorpaySuccess}
         onFailure={handleRazorpayFailure}
         onDismiss={handleRazorpayDismiss}
+      />
+
+      <RewardCelebrationModal
+        visible={rewardCelebration !== null}
+        reward={rewardCelebration}
+        onClose={dismissRewardCelebration}
+        onViewRewards={async () => {
+          await fetchCart();
+          setRewardCelebration(null);
+          afterRewardRef.current = null;
+          router.replace('/rewards' as any);
+        }}
       />
 
       {/* Address Selector / Creation Modal */}
